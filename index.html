@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NexAPK - Discover & Install</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts & FontAwesome -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'], heading: ['Outfit', 'sans-serif'] },
+                    colors: { primary: '#6366f1', accent: '#8b5cf6', dark: '#0f172a' }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { background-color: #020617; color: #f8fafc; -webkit-tap-highlight-color: transparent; }
+        .glass { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.08); }
+        .fade-in { animation: fadeIn 0.3s ease-in-out forwards; }
+        .slide-down { animation: slideDown 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideDown { from { transform: translateY(-100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col relative bg-slate-950">
+
+    <!-- ==================== FLOATING INSTALL BANNER (Dynamic) ==================== -->
+    <div id="dynamic-install-banner" class="hidden slide-down sticky top-2 z-40 mx-4 mt-2">
+        <div class="bg-gradient-to-r from-primary to-accent p-4 rounded-2xl shadow-lg shadow-primary/20 flex justify-between items-center border border-white/20 backdrop-blur-md">
+            <div class="flex items-center gap-3">
+                <div class="bg-white/20 p-2 rounded-xl text-white"><i class="fa-brands fa-android text-xl"></i></div>
+                <div>
+                    <h4 class="text-white font-bold text-sm">Get the NexAPK Native App</h4>
+                    <p class="text-white/80 text-xs hidden md:block">For faster downloads and auto-updates.</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="downloadNexAPK()" class="bg-white text-primary hover:bg-slate-50 font-bold px-4 py-2 rounded-xl text-xs transition shadow-sm">Install</button>
+                <button onclick="closeBanner()" class="text-white/70 hover:text-white p-2 rounded-lg transition"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== NAVIGATION ==================== -->
+    <nav class="h-20 border-b border-white/10 px-6 flex justify-between items-center bg-slate-900/50 backdrop-blur-md sticky top-0 z-30">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-gradient-to-br from-primary to-accent rounded-xl flex items-center justify-center shadow-lg shadow-primary/20">
+                <i class="fa-solid fa-layer-group text-white text-lg"></i>
+            </div>
+            <h1 class="font-heading text-2xl font-bold text-white tracking-wide">Nex<span class="text-primary">APK</span></h1>
+        </div>
+        <div id="nav-actions" class="flex gap-3">
+            <!-- Dynamically populated based on auth state -->
+            <button onclick="openAuthModal()" id="btn-nav-login" class="glass hover:bg-white/10 text-white font-medium px-5 py-2.5 rounded-xl transition text-sm">Sign In</button>
+            <button id="btn-nav-profile" class="hidden glass hover:bg-white/10 text-white font-medium px-4 py-2.5 rounded-xl transition text-sm flex items-center gap-2">
+                <i class="fa-solid fa-circle-user text-primary"></i> <span id="nav-username">Profile</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ==================== MAIN CONTENT (GUEST BROWSING ALLOWED) ==================== -->
+    <main class="flex-1 p-6 md:p-8 max-w-7xl mx-auto w-full space-y-8">
+        
+        <!-- Search & Categories -->
+        <div class="flex flex-col md:flex-row gap-4 justify-between items-center">
+            <div class="relative w-full md:w-96">
+                <i class="fa-solid fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-500"></i>
+                <input type="text" placeholder="Search apps, games..." class="w-full glass rounded-2xl pl-11 pr-4 py-3.5 text-white placeholder-slate-500 focus:outline-none focus:border-primary transition">
+            </div>
+            <div class="flex gap-2 overflow-x-auto w-full md:w-auto no-scrollbar pb-2 md:pb-0">
+                <button class="bg-primary text-white px-5 py-2 rounded-xl text-sm font-medium whitespace-nowrap">For You</button>
+                <button class="glass text-slate-300 hover:text-white px-5 py-2 rounded-xl text-sm font-medium whitespace-nowrap">Top Charts</button>
+                <button class="glass text-slate-300 hover:text-white px-5 py-2 rounded-xl text-sm font-medium whitespace-nowrap">Premium</button>
+            </div>
+        </div>
+
+        <!-- App Grid -->
+        <div>
+            <h2 class="font-heading text-xl font-bold text-white mb-6">Trending Applications</h2>
+            <div id="app-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                <!-- Apps dynamically injected here -->
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ==================== AUTHENTICATION MODAL ==================== -->
+    <div id="auth-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden flex-col justify-center items-center p-4">
+        <div class="bg-slate-900 border border-white/10 p-8 rounded-3xl w-full max-w-md shadow-2xl relative fade-in">
+            <button onclick="closeAuthModal()" class="absolute top-4 right-4 text-slate-500 hover:text-white transition w-8 h-8 rounded-full bg-white/5 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            
+            <div class="text-center mb-6">
+                <div class="w-14 h-14 bg-primary/20 rounded-2xl flex items-center justify-center text-primary text-2xl mx-auto mb-4"><i class="fa-solid fa-lock"></i></div>
+                <h2 class="font-heading text-2xl font-bold text-white">Authentication Required</h2>
+                <p class="text-slate-400 text-sm mt-1">Please sign in to install, update, or purchase applications.</p>
+            </div>
+
+            <form id="login-form" class="space-y-4">
+                <input type="email" id="login-email" placeholder="Email Address" required class="w-full glass rounded-xl px-4 py-3.5 text-white placeholder-slate-500 focus:border-primary focus:outline-none">
+                <input type="password" id="login-password" placeholder="Password" required class="w-full glass rounded-xl px-4 py-3.5 text-white placeholder-slate-500 focus:border-primary focus:outline-none">
+                <button type="submit" class="w-full bg-primary hover:bg-indigo-600 text-white font-bold rounded-xl px-4 py-3.5 mt-2 transition shadow-lg shadow-primary/20">
+                    Sign In to Continue
+                </button>
+            </form>
+            <p class="text-xs text-center text-slate-500 mt-4 cursor-pointer hover:text-white">Don't have an account? Sign up</p>
+        </div>
+    </div>
+
+    <!-- ==================== POST-LOGIN INSTALL CHOICE MODAL ==================== -->
+    <div id="post-login-modal" class="fixed inset-0 z-[60] bg-black/80 backdrop-blur-md hidden flex-col justify-center items-center p-4">
+        <div class="bg-slate-900 border border-primary/30 p-8 rounded-3xl w-full max-w-md shadow-2xl shadow-primary/20 text-center fade-in relative overflow-hidden">
+            <!-- Decoration -->
+            <div class="absolute -top-10 -right-10 w-32 h-32 bg-primary/20 rounded-full blur-3xl"></div>
+            
+            <img src="https://ui-avatars.com/api/?name=Nex+APK&background=6366f1&color=fff&rounded=true" class="w-20 h-20 mx-auto rounded-2xl shadow-lg border border-white/10 mb-4 z-10 relative">
+            
+            <h2 class="font-heading text-2xl font-bold text-white mb-2 z-10 relative">Experience Native</h2>
+            <p id="post-login-msg" class="text-slate-300 text-sm leading-relaxed mb-8 z-10 relative">
+                For better performance and app installation support, install NexAPK App.
+            </p>
+
+            <div class="flex flex-col gap-3 z-10 relative">
+                <button onclick="downloadNexAPK()" class="w-full bg-gradient-to-r from-primary to-accent hover:opacity-90 text-white font-bold rounded-xl px-4 py-4 transition shadow-lg flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-download"></i> Install NexAPK App
+                </button>
+                <button onclick="continueWithWeb()" class="w-full glass hover:bg-white/10 text-slate-300 hover:text-white font-medium rounded-xl px-4 py-4 transition flex items-center justify-center gap-2">
+                    Continue With Web <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== FIREBASE & LOGIC ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getFirestore, collection, getDocs, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        // 1. ADD YOUR FIREBASE CONFIG HERE
+        const firebaseConfig = {
+  apiKey: "AIzaSyDVtU7sWA2C-5m9Le0sw8V0WGHom79tg0M",
+  authDomain: "nexapk4-3928b.firebaseapp.com",
+  databaseURL: "https://nexapk4-3928b-default-rtdb.firebaseio.com",
+  projectId: "nexapk4-3928b",
+  storageBucket: "nexapk4-3928b.firebasestorage.app",
+  messagingSenderId: "161818424896",
+  appId: "1:161818424896:web:7d376670fcd6661e87d1a5"
+};
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // SYSTEM STATE
+        let currentUser = null;
+        let nexapkSettings = {
+            apkDownloadLink: "https://example.com/nexapk.apk", // Fallback
+            installMessage: "For better performance and app installation support, install NexAPK App.",
+            bannerEnabled: false
+        };
+        let pendingAction = null; // Stores action if user clicked install while logged out
+
+        // ==========================================
+        // INITIALIZATION & SETTINGS SYNC
+        // ==========================================
+        async function initSystem() {
+            try {
+                // Fetch dynamic NexAPK settings set by Admin Panel
+                const settingsSnap = await getDoc(doc(db, 'appSettings', 'nexapk'));
+                if(settingsSnap.exists()) {
+                    nexapkSettings = { ...nexapkSettings, ...settingsSnap.data() };
+                }
+                
+                // Banner Logic
+                if(nexapkSettings.bannerEnabled && !sessionStorage.getItem('bannerClosed')) {
+                    document.getElementById('dynamic-install-banner').classList.remove('hidden');
+                }
+                
+                // Post-Login Message update
+                document.getElementById('post-login-msg').innerText = nexapkSettings.installMessage;
+
+                // Load Apps for Guest/All Users
+                await fetchAndRenderApps();
+
+            } catch (error) {
+                console.log("Database connection error, loading mock UI.");
+                renderMockApps(); // Fallback for UI testing
+            }
+        }
+
+        // ==========================================
+        // CORE AUTH LOGIC
+        // ==========================================
+        onAuthStateChanged(auth, (user) => {
+            currentUser = user;
+            const btnLogin = document.getElementById('btn-nav-login');
+            const btnProfile = document.getElementById('btn-nav-profile');
+            
+            if (user) {
+                // Logged In
+                btnLogin.classList.add('hidden');
+                btnProfile.classList.remove('hidden');
+                
+                // If user just logged in to perform an action, trigger Post-Login Modal first
+                if (pendingAction === 'just_logged_in') {
+                    showPostLoginChoice();
+                    pendingAction = null;
+                }
+            } else {
+                // Guest
+                btnLogin.classList.remove('hidden');
+                btnProfile.classList.add('hidden');
+            }
+        });
+
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = e.target.querySelector('button');
+            const originalText = btn.innerText;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Authenticating...';
+            
+            try {
+                const email = document.getElementById('login-email').value;
+                const pwd = document.getElementById('login-password').value;
+                pendingAction = 'just_logged_in'; // Flag to show modal after state change
+                await signInWithEmailAndPassword(auth, email, pwd);
+                closeAuthModal();
+            } catch (err) {
+                alert("Login failed: " + err.message);
+                pendingAction = null;
+            } finally {
+                btn.innerHTML = originalText;
+            }
+        });
+
+        // ==========================================
+        // ACTION GUARD & MODALS
+        // ==========================================
+        window.attemptAppAction = (actionType, appName) => {
+            if (!currentUser) {
+                // User is Guest -> Force Login
+                openAuthModal();
+            } else {
+                // User is Logged In -> Proceed with web action (or show web reminder)
+                alert(`Proceeding with ${actionType} for ${appName} on Web Platform.`);
+                // Note: According to rules, if they continue with web, we can occasionally show a reminder.
+                if(Math.random() > 0.7) showPostLoginChoice(); // 30% chance to remind them
+            }
+        };
+
+        // Modal Controls
+        window.openAuthModal = () => document.getElementById('auth-modal').classList.remove('hidden', 'flex');
+        window.closeAuthModal = () => document.getElementById('auth-modal').classList.add('hidden');
+        
+        window.showPostLoginChoice = () => document.getElementById('post-login-modal').classList.remove('hidden', 'flex');
+        window.continueWithWeb = () => document.getElementById('post-login-modal').classList.add('hidden');
+        
+        window.downloadNexAPK = () => {
+            window.location.href = nexapkSettings.apkDownloadLink;
+        };
+
+        window.closeBanner = () => {
+            document.getElementById('dynamic-install-banner').classList.add('hidden');
+            sessionStorage.setItem('bannerClosed', 'true');
+        };
+
+        // ==========================================
+        // APP RENDERING (GUEST ACCESSIBLE)
+        // ==========================================
+        async function fetchAndRenderApps() {
+            const snap = await getDocs(collection(db, 'apps'));
+            const apps = snap.docs.map(d => ({id: d.id, ...d.data()})).filter(a => a.status === 'approved');
+            renderAppGrid(apps);
+        }
+
+        function renderAppGrid(apps) {
+            const grid = document.getElementById('app-grid');
+            grid.innerHTML = '';
+            apps.forEach(app => {
+                grid.innerHTML += `
+                    <div class="glass p-5 rounded-2xl flex flex-col gap-4 group hover:bg-white/5 transition duration-300">
+                        <div class="flex gap-4">
+                            <img src="${app.icon || 'https://via.placeholder.com/100'}" class="w-16 h-16 rounded-xl object-cover bg-slate-800 shadow-md">
+                            <div>
+                                <h3 class="text-white font-bold truncate pr-2">${app.name}</h3>
+                                <p class="text-slate-400 text-xs">${app.developerName}</p>
+                                <div class="flex gap-2 items-center mt-1 text-[10px] font-bold text-slate-500">
+                                    <span class="bg-white/5 px-2 py-1 rounded-md"><i class="fa-solid fa-star text-amber-400 mr-1"></i>4.8</span>
+                                    <span class="bg-white/5 px-2 py-1 rounded-md">${app.category}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex gap-2 mt-auto pt-2 border-t border-white/5">
+                            <button onclick="attemptAppAction('Install', '${app.name}')" class="flex-1 bg-primary/10 hover:bg-primary text-primary hover:text-white font-bold py-2.5 rounded-xl text-sm transition">
+                                Install
+                            </button>
+                            ${app.isPaid ? `<button onclick="attemptAppAction('Purchase', '${app.name}')" class="flex-1 glass hover:bg-white/10 text-emerald-400 font-bold py-2.5 rounded-xl text-sm transition">₹${app.price}</button>` : ''}
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function renderMockApps() {
+            renderAppGrid([
+                { id: '1', name: 'CyberDash Pro', developerName: 'PixelStudio', category: 'Action', isPaid: false, icon: 'https://ui-avatars.com/api/?name=C&background=random' },
+                { id: '2', name: 'TaskFlow Premium', developerName: 'DevCorp', category: 'Productivity', isPaid: true, price: 149, icon: 'https://ui-avatars.com/api/?name=T&background=random' },
+                { id: '3', name: 'NexChat AI', developerName: 'NexLabs', category: 'Social', isPaid: false, icon: 'https://ui-avatars.com/api/?name=N&background=random' }
+            ]);
+        }
+
+        // Boot
+        initSystem();
+    </script>
+</body>
+</html>
